@@ -10,7 +10,7 @@
   <a href="https://github.com/Maskini/patchproof/actions/workflows/tests.yml"><img src="https://github.com/Maskini/patchproof/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
   <a href="LICENSE">MIT license</a>
 
-  <a href="#quick-start">Quick start</a> · <a href="#what-it-does">How it works</a> · <a href="#roadmap">Roadmap</a>
+  <a href="#quick-start">Quick start</a> · <a href="#workflow">How it works</a> · <a href="#roadmap">Roadmap</a>
 </div>
 
 ---
@@ -37,6 +37,23 @@ python -m patchproof check owner/repo 129
 ```
 
 For machine-readable output, add `--json`. To install the `patchproof` command, run `python -m pip install .` in your Python environment.
+
+## Workflow
+
+```mermaid
+flowchart TD
+    A["GitHub repository / issue"] --> B["Read issue and related pull requests"]
+    B --> C["Compare live PRs, timeline and search"]
+    C --> D{"Readiness decision"}
+    D -->|"Existing work"| E["Show matching PR"]
+    D -->|"Assigned / closed"| F["Skip"]
+    D -->|"Incomplete evidence"| G["Manual review"]
+    D -->|"Candidate"| H["Investigate issue"]
+    H --> I["Recheck before submitting"]
+    I --> C
+```
+
+PatchProof currently produces this readiness report. Fixing, independent test execution and PR preparation are planned next steps.
 
 ## Example
 
