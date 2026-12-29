@@ -50,30 +50,58 @@ def check(client, repo, number):
         return result
 
     seen = {}
-    try:
-        for event in client.timeline(repo, number):
-            related = event.get("source", {}).get("issue", {})
-            if event.get("event") == "cross-referenced" and related.get("pull_request"):
-                url = related.get("html_url", "")
-                # Only fetch a PR in the requested repository, not an unrelated project.
+
+    def record(number, source):
+        if number in seen:
+            return
+        try:
+            if not isinstance(number, int) or isinstance(number, bool) or number < 1:
+                raise ValueError("invalid PR number")
+            obj = client.pull(repo, number)
+            state = "merged" if obj.get("merged") else obj["state"].lower()
+            if obj["number"] != number or state not in {"open", "closed", "merged"}:
+                raise ValueError("unexpected PR identity or state")
+            seen[number] = Evidence(number, obj["title"], obj["html_url"], state, source)
+        except (GitHubError, KeyError, TypeError, AttributeError, ValueError) as exc:
+            result.warnings.append(f"{source}: PR #{number}: {exc}")
+
+    def rows_from(source, read):
+        try:
+            rows = read()
+            if not isinstance(rows, list):
+                raise ValueError("expected a list")
+            return rows
+        except (GitHubError, KeyError, TypeError, AttributeError, ValueError) as exc:
+            result.warnings.append(f"{source}: {exc}")
+            return []
+
+    for event in rows_from("issue timeline", lambda: client.timeline(repo, number)):
+        try:
+            if event.get("event") != "cross-referenced":
+                continue
+            related = (event.get("source") or {}).get("issue") or {}
+            if related.get("pull_request"):
+                url = related.get("html_url") or ""
                 if url.lower().startswith(f"https://github.com/{repo}/pull/".lower()):
-                    obj = client.pull(repo, related["number"])
-                    seen[obj["number"]] = Evidence(obj["number"], obj["title"],
-                        obj["html_url"], "merged" if obj.get("merged") else obj["state"].lower(),
-                        "issue timeline")
-        for source, rows in (("live open PRs", client.open_prs(repo)),
-                             ("GitHub PR search", client.search_prs(repo, number))):
-            if len(rows) >= 100:
-                result.warnings.append(f"{source} reached its 100-result limit")
-            for row in rows:
+                    record(related["number"], "issue timeline")
+        except (KeyError, TypeError, AttributeError, ValueError) as exc:
+            result.warnings.append(f"issue timeline: malformed record: {exc}")
+
+    # Evaluate each source independently. Indexed search outages must not
+    # discard already acquired live evidence (and vice versa).
+    for source, read in (
+        ("live open PRs", lambda: client.open_prs(repo)),
+        ("GitHub PR search", lambda: client.search_prs(repo, number)),
+    ):
+        rows = rows_from(source, read)
+        if len(rows) >= 100:
+            result.warnings.append(f"{source} reached its 100-result limit")
+        for row in rows:
+            try:
                 if explicit_reference(f"{row['title']}\n{row.get('body') or ''}", repo, number):
-                    n = row["number"]
-                    if n not in seen:
-                        obj = client.pull(repo, n)
-                        seen[n] = Evidence(n, obj["title"], obj["html_url"],
-                            "merged" if obj.get("merged") else obj["state"].lower(), source)
-    except GitHubError as exc:
-        result.warnings.append(str(exc))
+                    record(row["number"], source)
+            except (KeyError, TypeError, AttributeError, ValueError) as exc:
+                result.warnings.append(f"{source}: malformed record: {exc}")
     result.evidence = list(seen.values())
     if any(item.state in {"open", "merged"} for item in result.evidence):
         result.status, result.reason = "existing_work", "Open or merged PR references this issue"
