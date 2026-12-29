@@ -1,8 +1,19 @@
-<p align="center"><img alt="PatchProof wolf mascot" src="assets/wolf.png" width="160"></p>
+<div align="center">
+  <img src="assets/wolf.png" alt="PatchProof wolf mascot" width="180">
 
-# PatchProof
+  <h1>PatchProof</h1>
 
-Check before you fix. A read-only GitHub issue triage tool that looks for existing work before you spend time solving an issue.
+  <strong>Know before you fix.</strong>
+
+  Find existing work on GitHub issues before writing code.
+
+  <a href="https://github.com/Maskini/patchproof/actions/workflows/tests.yml"><img src="https://github.com/Maskini/patchproof/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
+  <a href="LICENSE">MIT license</a>
+
+  <a href="#quick-start">Quick start</a> · <a href="#what-it-does">How it works</a> · <a href="#roadmap">Roadmap</a>
+</div>
+
+---
 
 ## Quick start
 
