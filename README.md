@@ -15,18 +15,41 @@
 
 ---
 
+## Why PatchProof?
+
+Before starting a GitHub issue, check whether someone is already working on it. PatchProof brings the issue state, linked pull requests and search results together in one read-only report.
+
 ## Quick start
 
-Requirements: Python 3.10+ and [GitHub CLI](https://cli.github.com/) authenticated with access to the repository.
+Requirements: Python 3.10+ and [GitHub CLI](https://cli.github.com/) with repository access.
 
 ```bash
+gh auth login
 git clone https://github.com/Maskini/patchproof.git
 cd patchproof
 python -m patchproof scan owner/repo --limit 5
-python -m patchproof check owner/repo 129 --json
 ```
 
-Optional: `pip install .` adds the `patchproof` command.
+Check one issue before starting work:
+
+```bash
+python -m patchproof check owner/repo 129
+```
+
+For machine-readable output, add `--json`. To install the `patchproof` command, run `python -m pip install .` in your Python environment.
+
+## Example
+
+A real check against an open-source issue found an existing pull request instead of recommending duplicate work:
+
+```text
+$ python -m patchproof check Echolonius/testwash 129
+#129 [existing_work] Add unit tests for scripts/audit_oss_prs.py JSON summary and error handling
+  Open or merged PR references this issue
+  PR #131 (open): https://github.com/Echolonius/testwash/pull/131
+```
+
+Example captured on 29 December 2026; the live status may change.
 
 ## What it does
 
