@@ -68,3 +68,52 @@ class GuardTests(unittest.TestCase):
         self.assertEqual(validate_repo("owner/repo"), "owner/repo")
         with self.assertRaises(ValueError):
             validate_repo("../repo")
+
+    def test_search_failure_does_not_hide_live_pr(self):
+        self.client.open_prs.return_value = [{"number": 131, "title": "Fix #129", "body": ""}]
+        self.client.search_prs.side_effect = GitHubError("search unavailable")
+        result = check(self.client, self.repo, 129)
+        self.assertEqual(result.status, "existing_work")
+        self.assertEqual(result.evidence[0].number, 131)
+        self.assertTrue(result.warnings)
+
+    def test_timeline_failure_does_not_hide_search_match(self):
+        self.client.timeline.side_effect = GitHubError("timeline unavailable")
+        self.client.search_prs.return_value = [{"number": 131, "title": "Fix #129", "body": ""}]
+        self.assertEqual(check(self.client, self.repo, 129).status, "existing_work")
+
+    def test_live_snapshot_failure_does_not_hide_search_match(self):
+        self.client.open_prs.side_effect = GitHubError("list unavailable")
+        self.client.search_prs.return_value = [{"number": 131, "title": "Fix #129", "body": ""}]
+        self.assertEqual(check(self.client, self.repo, 129).status, "existing_work")
+
+    def test_unavailable_pr_does_not_hide_second_match(self):
+        self.client.open_prs.return_value = [
+            {"number": 130, "title": "Fix #129", "body": ""},
+            {"number": 131, "title": "Fix #129", "body": ""},
+        ]
+        result = self.client.pull.return_value
+        self.client.pull.side_effect = [GitHubError("PR unavailable"), result]
+        report = check(self.client, self.repo, 129)
+        self.assertEqual(report.status, "existing_work")
+        self.assertEqual([item.number for item in report.evidence], [131])
+        self.assertTrue(report.warnings)
+
+    def test_null_timeline_source_is_ignored(self):
+        self.client.timeline.return_value = [{"event": "commented", "source": None}]
+        self.assertEqual(check(self.client, self.repo, 129).status, "candidate")
+
+    def test_malformed_pr_list_fails_closed(self):
+        self.client.open_prs.return_value = {"unexpected": True}
+        result = check(self.client, self.repo, 129)
+        self.assertEqual(result.status, "unknown")
+        self.assertTrue(result.warnings)
+
+    def test_malformed_pr_row_preserves_other_matches(self):
+        self.client.open_prs.return_value = [
+            {"number": 130},
+            {"number": 131, "title": "Fix #129", "body": ""},
+        ]
+        result = check(self.client, self.repo, 129)
+        self.assertEqual(result.status, "existing_work")
+        self.assertTrue(result.warnings)
