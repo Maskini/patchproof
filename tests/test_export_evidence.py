@@ -7,7 +7,7 @@ module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
 V=Draft202012Validator(json.loads((ROOT/"examples/evidence-envelope.schema.json").read_text()),format_checker=FormatChecker())
 class ExportTests(unittest.TestCase):
  def setUp(self):
-    self.report={"repository":"owner/repo","issue":129,"title":"Synthetic","status":"unknown","reason":"Merged elsewhere; target unknown","checked_at":"2026-12-31T12:00:00Z","warnings":["Compare unavailable"],"evidence":[{"number":131,"title":"Fix","state":"merged","url":"https://github.com/owner/repo/pull/131","source":"GitHub PR search","target_ref":"main","target_sha":"b"*40,"target_presence":"unknown"}]}
+    self.report={"repository":"owner/repo","issue":129,"title":"Synthetic","status":"unknown","reason":"Merged elsewhere; target unknown","checked_at":"2026-12-31T12:00:00Z","warnings":["Compare unavailable"],"evidence":[{"number":131,"title":"Fix","state":"merged","url":"https://github.com/owner/repo/pull/131","source":"GitHub PR search","target_ref":"main","target_sha":"b"*40,"target_presence":"unknown","base_ref":"main","merge_commit_sha":"a"*40}]}
  def test_contract(self):
     out=module.export(self.report,"eval-1")
     self.assertFalse(list(V.iter_errors(out)));self.assertEqual(out["decision"]["claim_state"],"unknown")
@@ -16,6 +16,18 @@ class ExportTests(unittest.TestCase):
     self.report["status"]="existing_work";self.report["evidence"][0]["target_presence"]="ancestor"
     out=module.export(self.report,"eval-2")
     self.assertEqual(out["decision"]["claim_state"],"observed_metadata")
+ def test_ancestry_needs_valid_merge_provenance(self):
+    self.report["status"]="existing_work";self.report["evidence"][0].update(target_presence="ancestor",base_ref="main",merge_commit_sha="a"*40)
+    for key,value in [("merge_commit_sha",None),("merge_commit_sha","invalid"),("base_ref",None),("base_ref","release~1"),("target_ref","main~1")]:
+        with self.subTest(key=key,value=value):
+            report=copy.deepcopy(self.report);report["evidence"][0][key]=value
+            with self.assertRaises(ValueError):module.export(report,"eval-provenance")
+ def test_export_retains_pinned_merge_provenance(self):
+    self.report["status"]="existing_work";self.report["evidence"][0].update(target_presence="ancestor",base_ref="release",merge_commit_sha="a"*40)
+    out=module.export(self.report,"eval-provenance")
+    self.assertFalse(list(V.iter_errors(out)))
+    self.assertIn("a"*40,out["evidence"][1]["observed"])
+    self.assertIn("release",out["evidence"][1]["observed"])
  def test_wrong_pr_identity(self):
     self.report["evidence"][0]["url"]="https://github.com/foreign/repo/pull/131"
     with self.assertRaises(ValueError):module.export(self.report,"eval-3")
