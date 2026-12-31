@@ -1,0 +1,31 @@
+{
+  "schema_version": "1.0",
+  "run_id": "page6-synthetic-001",
+  "checked_at": "2026-12-31T17:16:05.200325+00:00",
+  "objective": "Check issue readiness without duplicating engineering work",
+  "scope": "owner/repo issue #129 on main",
+  "source_revision": "d7badd060d1557c9256afe570a3783c476276961",
+  "decision": {
+    "code": "unknown",
+    "reason": "Referenced merged PR is not verified in the target history; review manually",
+    "claim_state": "unknown"
+  },
+  "evidence": [
+    {
+      "claim": "Issue readiness check",
+      "locator": "https://github.com/owner/repo/issues/129",
+      "observed": "Referenced merged PR is not verified in the target history; review manually",
+      "verification": "unknown"
+    },
+    {
+      "claim": "Referenced PR #131",
+      "locator": "https://github.com/owner/repo/pull/131",
+      "observed": "merged; source=GitHub PR search; target ancestry=not_ancestor",
+      "verification": "observed"
+    }
+  ],
+  "limitations": [
+    "Read-only metadata/history triage; semantic correctness is not verified."
+  ],
+  "next_action": "Review manually before working."
+}

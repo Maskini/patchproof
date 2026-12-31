@@ -1,0 +1,12 @@
+{
+  "C01":{"status":"candidate","evidence":[],"reason":"Complete checked sources have no matching work; candidate is not proof of absence."},
+  "C02":{"status":"assigned","evidence":[],"reason":"Verified assignee."},
+  "C03":{"status":"closed","evidence":[],"reason":"Closed state is not semantic proof of a fix."},
+  "C04":{"status":"existing_work","evidence":[131],"reason":"Exact open PR reference."},
+  "C05":{"status":"candidate","evidence":[131],"reason":"Closed unmerged PR does not establish existing active work."},
+  "C06":{"status":"candidate","evidence":[],"reason":"Foreign repository reference must not match."},
+  "C07":{"status":"existing_work","evidence":[131],"reason":"Merge SHA ancestor of target SHA; not proof of working fix."},
+  "C08":{"status":"unknown","evidence":[131],"reason":"Merged elsewhere but not in target history; no inference about equivalent patch."},
+  "C09":{"status":"unknown","evidence":[131],"reason":"Comparison failure; retain PR but do not infer ancestry."},
+  "C10":{"status":"unknown","evidence":[],"reason":"Requested issue identity not verified."}
+}
