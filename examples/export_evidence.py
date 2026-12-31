@@ -10,6 +10,18 @@ STATES={"candidate","assigned","closed","existing_work","unknown"}
 def nonempty(x):
     return isinstance(x,str) and bool(x.strip())
 
+def valid_sha(value):
+    return isinstance(value,str) and re.fullmatch(r"[0-9a-f]{40}",value) is not None
+
+def valid_branch(branch):
+    # Match the scanner's branch-name restrictions while keeping this adapter standalone.
+    return (isinstance(branch,str) and bool(branch) and branch!="@"
+            and not branch.startswith(("-","/")) and not branch.endswith(("/","."))
+            and ".." not in branch and "@{" not in branch
+            and not any(ord(c)<=32 or ord(c)==127 or c in "~^:?*[\\" for c in branch)
+            and all(part and not part.startswith(".") and not part.endswith(".lock")
+                    for part in branch.split("/")))
+
 def export(report,run_id):
     if not isinstance(report,dict) or not nonempty(run_id): raise ValueError("Invalid report or run ID")
     repo=report["repository"]; number=report["issue"]
@@ -33,18 +45,25 @@ def export(report,run_id):
             raise ValueError("Invalid PR evidence state")
         numbers.add(n)
         presence=item.get("target_presence");sha=item.get("target_sha");target=item.get("target_ref")
+        merge_sha=item.get("merge_commit_sha");base=item.get("base_ref")
+        if target is not None and not valid_branch(target):
+            raise ValueError("Invalid target branch")
+        if base is not None and not valid_branch(base):
+            raise ValueError("Invalid PR base branch")
+        if merge_sha is not None and not valid_sha(merge_sha):
+            raise ValueError("Invalid PR merge revision")
         if sha is not None:
-            if not isinstance(sha,str) or re.fullmatch("[0-9a-f]{40}",sha) is None or not nonempty(target):
+            if not valid_sha(sha) or target is None:
                 raise ValueError("Invalid target revision")
             revisions.add(sha);targets.add(target)
         if presence is not None and presence not in {"ancestor","not_ancestor","unknown"}:
             raise ValueError("Invalid ancestry evidence")
-        if presence in {"ancestor","not_ancestor"} and (state!="merged" or sha is None):
-            raise ValueError("Ancestry without pinned target")
+        if presence in {"ancestor","not_ancestor"} and (state!="merged" or sha is None or merge_sha is None or base is None):
+            raise ValueError("Ancestry without pinned merge and target provenance")
         merged_present |= state=="merged"
         known_work |= state=="open" or (state=="merged" and presence=="ancestor")
         evidence.append({"claim":f"Referenced PR #{n}", "locator":url,
-                         "observed":f"{state}; source={source}; target ancestry={presence or 'not assessed'}",
+                         "observed":f"{state}; source={source}; target ancestry={presence or 'not assessed'}; base={base or 'unknown'}; merge={merge_sha or 'unknown'}; target={target or 'unknown'}; target SHA={sha or 'unknown'}",
                          "verification":"observed"})
     if status=="existing_work" and not known_work:
         raise ValueError("Existing-work decision lacks an open PR or verified ancestor")
