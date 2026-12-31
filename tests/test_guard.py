@@ -7,11 +7,12 @@ from patchproof.guard import check, scan, explicit_reference
 class GuardTests(unittest.TestCase):
     def setUp(self):
         self.client = Mock()
-        self.client.issue.return_value = {"title": "Fix issue", "state": "open", "assignees": []}
+        self.client.issue.return_value = {"number": 129, "html_url": "https://github.com/owner/repo/issues/129",
+                                          "title": "Fix issue", "state": "open", "assignees": []}
         self.client.timeline.return_value = []
         self.client.open_prs.return_value = []
         self.client.search_prs.return_value = []
-        self.client.pull.return_value = {"number": 131, "title": "Fix", "state": "open",
+        self.client.pull.return_value = {"number": 131, "title": "Fix", "state": "open", "merged": False,
                                          "html_url": "https://github.com/owner/repo/pull/131"}
         self.repo = "owner/repo"
 
@@ -41,8 +42,14 @@ class GuardTests(unittest.TestCase):
         self.client.timeline.return_value = [{"event": "cross-referenced", "source": {"issue": {
             "number": 131, "pull_request": {}, "html_url": "https://github.com/owner/repo/pull/131"}}}]
         self.client.timeline.return_value[0]["source"]["issue"]["pull_request"] = {"url": "https://api.github.com"}
-        self.client.pull.return_value.update(state="closed", merged=True)
-        self.assertEqual(check(self.client, self.repo, 129).status, "existing_work")
+        self.client.pull.return_value.update(
+            state="closed", merged=True, merge_commit_sha="a" * 40,
+            base={"ref": "main", "repo": {"full_name": self.repo}})
+        self.client.default_branch.return_value = "main"
+        self.client.branch_tip.return_value = "a" * 40
+        result = check(self.client, self.repo, 129)
+        self.assertEqual(result.status, "existing_work")
+        self.assertEqual(result.evidence[0].target_presence, "ancestor")
 
     def test_error_fails_unknown(self):
         self.client.search_prs.side_effect = GitHubError("rate limit")
@@ -55,7 +62,10 @@ class GuardTests(unittest.TestCase):
 
     def test_scan(self):
         self.client.issues.return_value = [129, 130]
-        self.assertEqual(len(scan(self.client, self.repo, 2)), 2)
+        self.client.issue.side_effect = lambda repo, number: dict(
+            self.client.issue.return_value, number=number,
+            html_url=f"https://github.com/{repo}/issues/{number}")
+        self.assertEqual([r.status for r in scan(self.client, self.repo, 2)], ["candidate", "candidate"])
 
     def test_reference_boundaries(self):
         self.assertTrue(explicit_reference("Closes #129", self.repo, 129))

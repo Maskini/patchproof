@@ -1,0 +1,23 @@
+{
+  "repository": "owner/repo",
+  "issue": 129,
+  "title": "Synthetic issue",
+  "status": "unknown",
+  "reason": "Referenced merged PR is not verified in the target history; review manually",
+  "checked_at": "2026-12-31T17:16:05.200325+00:00",
+  "evidence": [
+    {
+      "number": 131,
+      "title": "Fix #129",
+      "url": "https://github.com/owner/repo/pull/131",
+      "state": "merged",
+      "source": "GitHub PR search",
+      "base_ref": "release",
+      "merge_commit_sha": "56bea2c5bbe5994a4230fe3e29bbf5d0e9c7959c",
+      "target_ref": "main",
+      "target_sha": "d7badd060d1557c9256afe570a3783c476276961",
+      "target_presence": "not_ancestor"
+    }
+  ],
+  "warnings": []
+}

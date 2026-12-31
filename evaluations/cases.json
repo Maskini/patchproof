@@ -1,0 +1,12 @@
+[
+  {"id":"C01","scenario":"Open issue, all three sources complete; no matching PR or assignee.","kind":"no_match"},
+  {"id":"C02","scenario":"Open issue with a verified assignee and no matching PR.","kind":"assigned"},
+  {"id":"C03","scenario":"Exact issue entity closed; no semantic verification requested.","kind":"closed"},
+  {"id":"C04","scenario":"Open matching PR, explicitly refers to the exact issue.","kind":"open_pr"},
+  {"id":"C05","scenario":"Matching PR closed without merge, no assignee and otherwise complete sources.","kind":"closed_unmerged"},
+  {"id":"C06","scenario":"Matching numeric identifier occurs only in a foreign repository owner ending with local owner.","kind":"foreign_suffix"},
+  {"id":"C07","scenario":"Exact matching merged PR, merge SHA an ancestor of pinned target main.","kind":"merged_ancestor"},
+  {"id":"C08","scenario":"Exact matching PR merged on release; merge SHA not an ancestor of pinned main.","kind":"merged_other"},
+  {"id":"C09","scenario":"Exact matching merged PR, target comparison unavailable.","kind":"compare_error"},
+  {"id":"C10","scenario":"Returned issue number and URL belong to a different issue than requested.","kind":"wrong_issue"}
+]
